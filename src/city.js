@@ -1,3 +1,4 @@
+import cityUrl from './city.json?url'
 import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shared } from './sky.js'
@@ -193,7 +194,7 @@ export function buildShell() {
 }
 
 export async function buildCity(small) {
-  const data = (await import('./city.json')).default
+  const data = await (await fetch(cityUrl)).json()
   const [oe, on] = data.origin
   const b = (data.bearing * Math.PI) / 180
   const re = Math.sin(b)
