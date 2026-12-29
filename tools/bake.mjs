@@ -237,6 +237,7 @@ if (!isMainThread) {
   const png = join(tmpdir(), `light-${process.pid}.png`)
   writeFileSync(png, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(img, { level: 9 })), chunk('IEND', Buffer.alloc(0))]))
   execFileSync('cwebp', ['-quiet', '-lossless', '-z', '9', '-exact', png, '-o', fileURLToPath(new URL('../src/baked/light.webp', import.meta.url))])
+  execFileSync('cwebp', ['-quiet', '-q', '95', '-m', '6', '-sharp_yuv', png, '-o', fileURLToPath(new URL('../src/baked/light-phone.webp', import.meta.url))])
   rmSync(png)
   const cubes = probes.map((p) => NORMAL.flatMap((N, f) => { const o = [0, 0, 0]; bulbLight(...p, N, o, 6); gather(...p, f, 400, prev, o); return tone(o).map((v) => +v.toFixed(3)) }))
   writeFileSync(new URL('../src/baked/probes.json', import.meta.url), JSON.stringify(cubes))

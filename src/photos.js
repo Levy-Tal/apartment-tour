@@ -1,6 +1,6 @@
 const names = (files) => Object.fromEntries(Object.entries(files).map(([k, v]) => [k.split('/').pop().replace(/\.\w+$/, ''), v]))
 const large = names(import.meta.glob('./panos/*.jpg', { eager: true, query: '?url', import: 'default' }))
-const small = names(import.meta.glob('./panos/small/*.jpg', { eager: true, query: '?url', import: 'default' }))
+const small = names(import.meta.glob('./panos/small/*.webp', { eager: true, query: '?url', import: 'default' }))
 const light = matchMedia('(pointer: coarse)').matches
 
 export const fallback = large.placeholder

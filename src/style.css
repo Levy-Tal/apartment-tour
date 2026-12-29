@@ -111,6 +111,9 @@ body:not([data-mode=tour]) :is(#room, #hint, #map), body:not([data-mode=model]) 
   #zoom, [data-mode=model] #zoom { top: 50%; bottom: auto; right: 10px; translate: 0 -50%; }
   #zoom input, [data-mode=model] #zoom input { display: block; height: 90px; }
 }
+@media (pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  #zoom { display: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

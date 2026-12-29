@@ -80,6 +80,7 @@ const cityReady = Promise.all([buildCity(small), lightReady]).then(([c]) => {
   lightRooms()
   buildLabels()
   document.body.classList.add('ready')
+  texture(photo(1).url).catch(() => {})
 })
 
 function setSun() {
@@ -406,6 +407,7 @@ function sweepIn() {
     })
     settle()
     setMode('model')
+    await warm(true)
     const first = await texture(photo(1).url).catch(() => null)
     if (first) first.image.decode?.().then(() => renderer.initTexture(first), () => {})
   })
@@ -971,18 +973,20 @@ lightRooms()
 setLive(state.live)
 if (start) stepInside(start.id, last ? last === '3d' : favorite())
 else if (!calm) sweepIn()
-async function warm() {
+async function warm(inside) {
   const before = { roof: roof.visible, layers: camera.layers.mask }
-  roof.visible = true
+  roof.visible = inside
   camera.layers.set(NEARBY)
   renderer.compile(world, camera)
-  renderer.compile(panoScene, camera)
-  renderer.setRenderTarget(mirror)
-  for (const part of [house, roof, sky]) renderer.compile(part, camera, world)
-  renderer.setRenderTarget(null)
+  if (inside) {
+    renderer.compile(panoScene, camera)
+    renderer.setRenderTarget(mirror)
+    for (const part of [house, roof, sky]) renderer.compile(part, camera, world)
+    renderer.setRenderTarget(null)
+  }
   roof.visible = before.roof
   camera.layers.mask = before.layers
   const from = performance.now()
   while (performance.now() - from < 3000 && !renderer.info.programs.every((p) => p.isReady())) await new Promise((r) => setTimeout(r, 10))
 }
-cityReady.then(warm).catch((e) => console.error(e)).finally(() => renderer.setAnimationLoop(frame))
+cityReady.then(() => warm(!!start || calm)).catch((e) => console.error(e)).finally(() => renderer.setAnimationLoop(frame))

@@ -3,10 +3,11 @@ import { railings, tiled, toWorld, PX_PER_M } from './home.js'
 import { solids, panes, chartOf, FACES, AXES, WIDTH, HEIGHT, RANGE } from './plan.js'
 import { buildFittings } from './fit.js'
 import lightUrl from './baked/light.webp'
-import guestUrl from './stone/guest.jpg'
-import bathUrl from './stone/bath.jpg'
-import masterUrl from './stone/master.jpg'
-import slabUrl from './stone/slab.jpg'
+import lightPhoneUrl from './baked/light-phone.webp'
+import guestUrl from './stone/guest.webp'
+import bathUrl from './stone/bath.webp'
+import masterUrl from './stone/master.webp'
+import slabUrl from './stone/slab.webp'
 
 function sheenTexture() {
   const c = document.createElement('canvas')
@@ -247,7 +248,7 @@ export function buildModel() {
   const roof = new THREE.Group()
   let lit
   const ready = Promise.all([new Promise((r) => { lit = r }), ...waiting])
-  const lightMap = new THREE.TextureLoader().load(lightUrl, lit, undefined, lit)
+  const lightMap = new THREE.TextureLoader().load(matchMedia('(pointer: coarse)').matches ? lightPhoneUrl : lightUrl, lit, undefined, lit)
   lightMap.flipY = false
   lightMap.channel = 1
   lightMap.colorSpace = THREE.SRGBColorSpace
