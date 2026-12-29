@@ -25,6 +25,7 @@ let renderer
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 } catch {
+  dispatchEvent(new Event('opened'))
   toast(t('fail'), true)
   throw new Error('WebGL unavailable')
 }
@@ -346,7 +347,7 @@ const footprint = [[540, 135], [2172, 135], [2172, 1262], [1790, 1545], [1043, 1
 const homeView = () => {
   const aspect = innerWidth / innerHeight
   const phone = innerWidth < 760
-  const above = $('#title').getBoundingClientRect().bottom - 14
+  const above = 24
   const under = innerHeight - $('#dock').getBoundingClientRect().top + 4
   const room = phone ? { left: -0.94, right: 0.94, top: 0.66, bottom: -0.66 } : { left: -0.84, right: 0.84, top: 1 - (2 * above) / innerHeight, bottom: (2 * under) / innerHeight - 1 }
   const dir = new THREE.Vector3(0, 0.95, 0.31).normalize()
@@ -989,4 +990,7 @@ async function warm(inside) {
   const from = performance.now()
   while (performance.now() - from < 3000 && !renderer.info.programs.every((p) => p.isReady())) await new Promise((r) => setTimeout(r, 10))
 }
-cityReady.then(() => warm(!!start || calm)).catch((e) => console.error(e)).finally(() => renderer.setAnimationLoop(frame))
+cityReady.then(() => warm(!!start || calm)).catch((e) => console.error(e)).finally(() => {
+  renderer.setAnimationLoop(frame)
+  dispatchEvent(new Event('opened'))
+})

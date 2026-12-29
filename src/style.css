@@ -18,10 +18,6 @@ html, body, #map, #dock, #zoom, #look { touch-action: none; }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
 #stage:active { cursor: grabbing; }
 
-#title::before { content: ''; position: fixed; inset: 0 0 auto; height: 190px; z-index: -1; background: linear-gradient(#0b3a47d9, #0b3a478c 45%, #0b3a4700); }
-#title { position: fixed; top: 22px; inset-inline: 0; text-align: center; color: var(--plaster); pointer-events: none; transition: opacity .5s; }
-#title h1 { font-size: clamp(2.6rem, 3.6vw, 3.4rem); line-height: 1; }
-#title p { display: inline-block; margin: 6px 12px 0; font-size: 1.05rem; font-weight: 600; }
 
 #room { position: fixed; top: var(--edge); inset-inline-start: var(--edge); color: #fff; pointer-events: none; text-shadow: 0 1px 3px #0009, 0 2px 22px #000a; }
 #room h2 { font-size: clamp(2.5rem, 5vw, 4.4rem); line-height: 1; }
@@ -72,7 +68,7 @@ html, body, #map, #dock, #zoom, #look { touch-action: none; }
 #zoom input { writing-mode: vertical-lr; direction: rtl; width: 30px; height: clamp(110px, 22vh, 200px); accent-color: var(--roof); cursor: pointer; touch-action: none; }
 
 #room, #hint, #map, #dock, #zoom { transition: opacity .5s, width .35s; }
-body:not([data-mode=tour]) :is(#room, #hint, #map), body:not([data-mode=model]) #title, [data-mode=tour]:not(.live) #osm, [data-mode=flying] :is(#dock, #zoom) { opacity: 0; visibility: hidden; }
+body:not([data-mode=tour]) :is(#room, #hint, #map), [data-mode=tour]:not(.live) #osm, [data-mode=flying] :is(#dock, #zoom) { opacity: 0; visibility: hidden; }
 [data-mode=model] #b-model, [data-mode=tour] #b-enter { display: none; }
 
 #toast { position: fixed; bottom: 130px; inset-inline: 0; margin-inline: auto; width: max-content; max-width: 90vw; padding: 10px 20px; background: var(--ink); color: var(--plaster); border-radius: 6px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 5; white-space: pre-line; }
@@ -84,8 +80,6 @@ body:not([data-mode=tour]) :is(#room, #hint, #map), body:not([data-mode=model]) 
 @media (max-width: 760px) {
   #dock { width: calc(100vw - 20px); bottom: 10px; }
   #dock button { min-width: 0; flex: 1; padding: 7px 2px; font-size: .78rem; }
-  #title { top: 28px; }
-  #title p { display: block; font-size: 1rem; margin: 2px 0 0; }
   #b-full { display: none !important; }
   #map { bottom: 94px; width: 150px; padding: 7px; }
   #zoom { top: 42%; right: 10px; }
@@ -95,10 +89,7 @@ body:not([data-mode=tour]) :is(#room, #hint, #map), body:not([data-mode=model]) 
   #osm { bottom: auto; top: 4px; right: 10px; font-size: .68rem; }
 }
 @media (max-height: 500px) {
-  #title { top: 8px; }
-  #title h1 { font-size: 1.7rem; }
-  #title p { display: inline-block; font-size: .85rem; margin: 0 8px; }
-  #title::before, .live #room::before { height: 90px; }
+  .live #room::before { height: 90px; }
   #room { top: 10px; display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 14px; justify-content: start; }
   #room h2 { font-size: 1.9rem; }
   #room .size { margin: 0; font-size: .95rem; }
