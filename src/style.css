@@ -46,6 +46,7 @@ html, body, #map, #dock, #zoom, #look { touch-action: none; }
 #map .spot { cursor: pointer; outline: none; }
 #map .spot:hover .dot, #map .spot:focus-visible .dot { fill: var(--roof); r: 34px; }
 #map .spot[aria-current] .dot { fill: var(--roof); r: 32px; }
+#map .names, #map .close, #b-map { display: none !important; }
 #cone path { fill: var(--roof); opacity: .28; }
 
 #dock { position: fixed; bottom: var(--edge); inset-inline: 0; margin-inline: auto; width: max-content; display: flex; padding: 6px; background: var(--plaster); border-radius: 8px; }
@@ -102,8 +103,29 @@ body:not([data-mode=tour]) :is(#room, #hint, #map), [data-mode=tour]:not(.live) 
   #zoom, [data-mode=model] #zoom { top: 50%; bottom: auto; right: 10px; translate: 0 -50%; }
   #zoom input, [data-mode=model] #zoom input { display: block; height: 90px; }
 }
+@media (hover: hover) and (pointer: fine) {
+  #map { z-index: 5; width: 112px; padding: 8px; }
+  #map:hover, #map:has(:focus-visible) { width: min(400px, 60vw, 86vh); padding: 14px; box-shadow: 0 8px 40px #0006; }
+  #map { transition: opacity .5s, width .25s ease-out, padding .25s ease-out; }
+}
 @media (pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
   #zoom { display: none !important; }
+  #map { display: none; }
+  [data-mode=tour] #b-map { display: flex !important; }
+  #map.open { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 18px; width: auto; padding: max(58px, calc(env(safe-area-inset-top) + 50px)) 16px max(20px, env(safe-area-inset-bottom)); border-radius: 0; overflow-y: auto; touch-action: pan-y; }
+  #map.open > svg { flex: none; }
+  #map.open .dot { r: 32px; }
+  #map.open .spot[aria-current] .dot { r: 42px; }
+  #map.open .names { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #map .names button { min-height: 46px; padding: 6px 12px; border-radius: 6px; background: var(--sand); font-weight: 700; text-align: left; }
+  #map .names button.here { background: var(--roof); color: #fff; }
+  #map.open .close { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 10px; display: grid !important; place-items: center; width: 46px; height: 46px; border-radius: 6px; background: var(--ink); color: var(--plaster); }
+  #map .close svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  #map.open { flex-direction: row; padding: 12px 70px 12px max(16px, env(safe-area-inset-left)); overflow: hidden; }
+  #map.open > svg { width: auto; height: 100%; }
+  #map.open .names { flex: 1; align-content: start; overflow-y: auto; touch-action: pan-y; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

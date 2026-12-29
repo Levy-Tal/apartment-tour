@@ -197,6 +197,7 @@ function loadPano(mesh, s, live) {
 function setMode(mode) {
   canvas.style.cursor = ''
   state.mode = mode
+  if (mode !== 'tour') $('#map').classList.remove('open')
   document.body.dataset.mode = mode
   orbit.enabled = mode !== 'tour'
   buildLabels()
@@ -209,6 +210,7 @@ function arrive(s) {
   $('#room h2').textContent = r.name
   $('#room .size').textContent = r.size ? `${r.size[0].toFixed(2)} × ${r.size[1].toFixed(2)} ${t('m')}` : ''
   $('#room .temp').hidden = !s.temporary
+  document.querySelectorAll('#map .names button').forEach((el) => el.classList.toggle('here', el.dataset.room === s.room))
   document.querySelectorAll('#map .spot').forEach((el) => {
     if (+el.dataset.id === s.id) el.setAttribute('aria-current', 'location')
     else el.removeAttribute('aria-current')
@@ -705,6 +707,7 @@ $('#zoom-out').onclick = () => zoomBy(-1)
 const held = new Set()
 addEventListener('keydown', (e) => {
   if (state.mode !== 'tour' || e.metaKey || e.ctrlKey || e.altKey || (e.target === slider && e.key.startsWith('Arrow'))) return
+  if (e.key === 'Escape' && $('#map').classList.contains('open')) return showMap(false)
   if (e.key === 'Escape') return leaveToModel()
   if (!e.key.startsWith('Arrow')) return
   e.preventDefault()
@@ -727,27 +730,47 @@ function toast(text, stay) {
 
 const visit = (id) => walk(id, degToRad(byId[id].look), GAZE)
 
+function showMap(on) {
+  if (on && state.busy) return
+  const map = $('#map')
+  if (map.classList.contains('open') === on) return
+  map.classList.toggle('open', on)
+  if (on) map.querySelector('.close').focus({ preventScroll: true })
+  else canvas.focus({ preventScroll: true })
+}
+
 function buildMap() {
   const rect = (cls) => ([x1, y1, x2, y2]) => `<rect class="${cls}" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}"/>`
   $('#map').innerHTML = `<svg viewBox="515 115 1680 1450">
     ${walls.map(rect('w')).join('')}${windows.map(rect('g')).join('')}${[...railings, ...screens].map(rect('g')).join('')}
     <g id="cone"><path d="M0 0 L-150 -230 A275 275 0 0 1 150 -230 Z"/></g>
     ${spots.map((s) => `<g class="spot" data-id="${s.id}" role="button" tabindex="0" aria-label="${rooms[s.room].name} ${s.id}" transform="translate(${s.at})"><circle class="hit" r="62"/><circle class="dot" r="24"/></g>`).join('')}
-  </svg>`
+  </svg>
+  <div class="names">${Object.entries(rooms).map(([key, r]) => `<button data-room="${key}">${r.name}</button>`).join('')}</div>
+  <button class="close" aria-label="${t('close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
   document.querySelectorAll('#map .spot').forEach((el) => {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); visit(+el.dataset.id) } })
   })
   $('#map').onclick = (e) => {
+    const button = e.target.closest('button')
+    if (button) {
+      showMap(false)
+      if (button.dataset.room && button.dataset.room !== state.spot?.room) visit(spots.find((s) => s.room === button.dataset.room).id)
+      return
+    }
     const svg = $('#map svg')
+    if (!svg.contains(e.target) && $('#map').classList.contains('open')) return
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())
     const off = (s) => Math.hypot(s.at[0] - p.x, s.at[1] - p.y)
     const nearest = spots.reduce((a, b) => (off(b) < off(a) ? b : a))
     if (off(nearest) >= 260) return
     const [x, z] = toWorld(p.x, p.y)
+    showMap(false)
     visit(off(nearest) < 45 ? nearest.id : spotNear(new THREE.Vector3(x, EYE, z)).id)
   }
 }
 
+$('#b-map').onclick = () => showMap(true)
 $('#b-model').onclick = leaveToModel
 $('#b-enter').onclick = () => stepInside(1, favorite(), true)
 $('#b-full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())

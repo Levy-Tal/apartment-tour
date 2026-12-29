@@ -8,7 +8,7 @@ const words = {
   enter: 'Go in', model: 'From above', full: 'Full screen',
   placeholder: 'Temporary photo, the real one is coming',
   drag: `Drag to look around, ${press} a circle to walk`, m: 'm',
-  map: 'Apartment map', fail: 'This browser can’t show 3D. Try opening it in Chrome.', photoFail: 'The photo didn’t load. Try again.',
+  map: 'Apartment map', mapShort: 'Map', close: 'Close', fail: 'This browser can’t show 3D. Try opening it in Chrome.', photoFail: 'The photo didn’t load. Try again.',
 }
 
 export const t = (k) => words[k]
