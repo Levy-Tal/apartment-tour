@@ -9,6 +9,7 @@ import { buildModel, buildPano, buildRing, uniforms, roomAt } from './model.js'
 import { buildCity, buildShell, buildTower, SEA } from './city.js'
 import { buildSky, buildSea, shared, light, sunAt, israelDate } from './sky.js'
 import { t, applyText } from './text.js'
+import { buildPhotoStore } from './photostore.js'
 
 const $ = (s) => document.querySelector(s)
 const { lerp, clamp, degToRad } = THREE.MathUtils
@@ -56,9 +57,12 @@ function sunLight(layer, half, size, x, z, y) {
   l.castShadow = true
   l.shadow.mapSize.set(size, size)
   l.shadow.autoUpdate = false
+  l.shadow.map = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, generateMipmaps: false })
+  l.shadow.map.depthTexture = Object.assign(new THREE.DepthTexture(size, size, THREE.UnsignedIntType), { compareFunction: THREE.LessEqualCompare, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })
   l.shadow.bias = -0.0003
   l.shadow.normalBias = half > 100 ? 0.9 : 0.006
   Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: half > 100 ? 2600 : 260 })
+  l.shadow.camera.updateProjectionMatrix()
   l.target.position.set(x, y, z)
   l.layers.set(layer)
   world.add(l, l.target)
@@ -81,7 +85,7 @@ const cityReady = Promise.all([buildCity(small), lightReady]).then(([c]) => {
   lightRooms()
   buildLabels()
   document.body.classList.add('ready')
-  texture(photo(1).url).catch(() => {})
+  store.file(photo(1).url).catch(() => {})
 })
 
 function setSun() {
@@ -142,31 +146,7 @@ function tween(ms, fn) {
   return new Promise((done) => tweens.add({ ms: calm ? Math.min(ms, 200) : ms, at: 0, fn, done }))
 }
 
-const loader = new THREE.TextureLoader()
-const cache = new Map()
-function texture(url) {
-  if (cache.has(url)) {
-    const hit = cache.get(url)
-    cache.delete(url)
-    cache.set(url, hit)
-    return hit
-  }
-  const p = loader.loadAsync(url).then((tex) => {
-    tex.colorSpace = THREE.SRGBColorSpace
-    tex.generateMipmaps = false
-    tex.minFilter = THREE.LinearFilter
-    tex.wrapS = THREE.RepeatWrapping
-    return tex
-  })
-  p.catch(() => cache.delete(url))
-  cache.set(url, p)
-  if (cache.size > 6) {
-    const [old, pending] = cache.entries().next().value
-    cache.delete(old)
-    pending.then((x) => x.dispose(), () => {})
-  }
-  return p
-}
+const store = buildPhotoStore(renderer, 3, (url) => panos.some((p) => p.material.uniforms.map.value?.name === url))
 
 const heading = (dx, dz) => Math.atan2(dx, -dz)
 const turn = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI
@@ -176,9 +156,7 @@ const eyeOf = (s) => new THREE.Vector3(s.world[0], EYE, s.world[1])
 
 async function fetchPano(mesh, s) {
   let { url, isPlaceholder } = photo(s.id)
-  const gl = renderer.getContext()
-  const get = async (u) => { const x = await texture(u); await x.image.decode?.(); while (gl.getError()); renderer.initTexture(x); if (gl.getError()) throw new Error(u); return x }
-  const tex = await get(url).catch(() => { isPlaceholder = true; return get(fallback) })
+  const tex = await store.texture(url).catch(() => { isPlaceholder = true; return store.texture(fallback) })
   s.temporary = isPlaceholder
   if (mesh.userData.spot !== s) return
   mesh.material.uniforms.map.value = tex
@@ -216,7 +194,13 @@ function arrive(s) {
     else el.removeAttribute('aria-current')
   })
   buildLabels()
-  for (const id of links[s.id]) texture(photo(id).url).catch(() => {})
+  fetchNear(s)
+}
+async function fetchNear(s) {
+  for (const id of links[s.id]) {
+    if (state.spot !== s) return
+    await store.file(photo(id).url).catch(() => {})
+  }
 }
 
 async function attempt(work) {
@@ -411,8 +395,7 @@ function sweepIn() {
     settle()
     setMode('model')
     await warm(true)
-    const first = await texture(photo(1).url).catch(() => null)
-    if (first) first.image.decode?.().then(() => renderer.initTexture(first), () => {})
+    if (await store.file(photo(1).url).catch(() => null)) store.texture(photo(1).url).catch(() => {})
   })
 }
 
@@ -814,7 +797,11 @@ addEventListener('popstate', () => {
   if (!s) { if (state.mode === 'tour') leaveToModel() } else if (state.mode === 'tour') visit(s.id)
   else stepInside(s.id)
 })
-canvas.addEventListener('webglcontextrestored', () => { changes++; uniforms.room.value = null; Object.assign(gaps, { query: null, waiting: false, key: '', open: true }); nearSun.l.shadow.needsUpdate = farSun.l.shadow.needsUpdate = true })
+canvas.addEventListener('webglcontextrestored', () => {
+  store.reset()
+  for (const p of panos) { p.material.uniforms.map.value = null; if (p.userData.spot) loadPano(p, p.userData.spot) }
+  changes++; uniforms.room.value = null; Object.assign(gaps, { query: null, waiting: false, key: '', open: true }); nearSun.l.shadow.needsUpdate = farSun.l.shadow.needsUpdate = true
+})
 
 const timer = new THREE.Timer()
 const mirror = new THREE.WebGLRenderTarget(small ? 512 : 1024, small ? 512 : 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
@@ -1010,10 +997,22 @@ async function warm(inside) {
   }
   roof.visible = before.roof
   camera.layers.mask = before.layers
+  await shadersReady()
+}
+async function shadersReady() {
   const from = performance.now()
   while (performance.now() - from < 3000 && !renderer.info.programs.every((p) => p.isReady())) await new Promise((r) => setTimeout(r, 10))
 }
-cityReady.then(() => warm(!!start || calm)).catch((e) => console.error(e)).finally(() => {
+async function openRoom() {
+  renderer.setRenderTarget(mirror)
+  for (const part of [house, roof]) renderer.compile(part, camera, world)
+  renderer.setRenderTarget(null)
+  renderer.compile(world, camera)
+  await lightReady
+  await shadersReady()
+  if (!uniforms.room.value && house.userData.light.image) captureRoom()
+}
+Promise.all([cityReady.then(() => warm(!!start || calm)), openRoom()]).catch((e) => console.error(e)).finally(() => {
   renderer.setAnimationLoop(frame)
   dispatchEvent(new Event('opened'))
 })

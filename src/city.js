@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shared } from './sky.js'
 import { toWorld } from './home.js'
+import { unpack } from './unpack.js'
 
 const GROUND = -52
 const SEA = -74.5
@@ -194,7 +195,7 @@ export function buildShell() {
 }
 
 export async function buildCity(small) {
-  const data = await (await fetch(cityUrl)).json()
+  const data = unpack(await (await fetch(cityUrl)).json())
   const [oe, on] = data.origin
   const b = (data.bearing * Math.PI) / 180
   const re = Math.sin(b)

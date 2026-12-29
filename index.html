@@ -28,7 +28,7 @@
   <script>
     {
       const box = document.querySelector('#loading')
-      const parts = [[/\/(index|main)(-[^/]*)?\.js/, 190], [/\/city[^/]*\.json/, 220], [/\/slab[^/]*\.webp/, 194], [/\/master[^/]*\.webp/, 148], [/\/guest[^/]*\.webp/, 77], [/\/bath[^/]*\.webp/, 74], [/\/light[^/]*\.webp/, matchMedia('(pointer: coarse)').matches ? 94 : 510]]
+      const parts = [[/\/(index|main)(-[^/]*)?\.js/, 190], [/\/city[^/]*\.json/, 140], [/\/slab[^/]*\.webp/, 194], [/\/master[^/]*\.webp/, 148], [/\/guest[^/]*\.webp/, 77], [/\/bath[^/]*\.webp/, 74], [/\/light[^/]*\.webp/, matchMedia('(pointer: coarse)').matches ? 94 : 510]]
       const total = parts.reduce((sum, p) => sum + p[1], 0)
       const seen = new Set()
       let goal = 0
